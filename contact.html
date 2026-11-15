@@ -7,6 +7,7 @@
   <title>Contact | Ethan Fang</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
+  <script src="theme.js"></script>
 </head>
 <body>
   <header>
@@ -19,8 +20,11 @@
         <li><a href="about.html">About</a></li>
         <li><a href="resume.html">Resume</a></li>
         <li><a href="contact.html" aria-current="page">Contact</a></li>
+        <li><a href="form-no-js.html">Form (no JS)</a></li>
+        <li><a href="form-with-js.html">Form (with JS)</a></li>
       </ul>
     </nav>
+    <button type="button" id="theme-toggle" class="theme-toggle" hidden>Switch to dark theme</button>
   </header>
 
   <main>
@@ -43,36 +47,12 @@
 
     <section aria-labelledby="form-heading">
       <h2 id="form-heading">Send a message</h2>
-      <form action="#" method="post">
-        <fieldset>
-          <legend>Your message</legend>
-          <div>
-            <label for="name">Name</label>
-            <input type="text" id="name" name="name" autocomplete="name" required>
-          </div>
-          <div>
-            <label for="email">Email</label>
-            <input type="email" id="email" name="email" autocomplete="email" required>
-          </div>
-          <div>
-            <label for="message">Message</label>
-            <textarea id="message" name="message" rows="6" cols="40" required></textarea>
-          </div>
-          <!-- The button does not submit anywhere yet (no scripting in HW2). -->
-          <button type="submit">Send</button>
-        </fieldset>
-      </form>
+      <p>You can also send me a message through the contact form. There are two versions:</p>
+      <ul>
+        <li><a href="form-with-js.html">Contact form with JavaScript feedback</a></li>
+        <li><a href="form-no-js.html">Contact form without JavaScript</a></li>
+      </ul>
     </section>
-
-    <!-- Confirmation shown after a message is sent. It stays closed for now;
-         JavaScript will open it in a later homework. -->
-    <dialog id="sent-dialog" aria-labelledby="sent-heading">
-      <h2 id="sent-heading">Thanks, your message was sent</h2>
-      <p>I'll get back to you within a few days.</p>
-      <form method="dialog">
-        <button>Close</button>
-      </form>
-    </dialog>
   </main>
 
   <footer>

@@ -1,11 +1,42 @@
-/* Ethan Fang - https://github.com/efang5/cse134bhw3 */
+/* Ethan Fang - https://github.com/efang5/cse134bhw4 */
 
+/* Shared colors. The light theme is the default, including with JavaScript off. */
 :root {
+    color-scheme: light;
     --accent-color: #1d4ed8;
     --text-color: #1f2933;
+    --muted-text-color: #4b5563;
     --font: Arial, sans-serif;
     --background-color: #ffffff;
+    --surface-color: #f3f4f6;
+    --input-background: #ffffff;
+    --input-border: #6b7280;
+    --button-text: #ffffff;
+    --error-color: #b91c1c;
+    --success-color: #15803d;
+    --warning-color: #92400e;
     --content-width: 48rem;
+}
+
+/* Dark theme, turned on by theme.js setting data-theme="dark" on <html>. */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --accent-color: #93c5fd;
+    --text-color: #e5e7eb;
+    --muted-text-color: #cbd5e1;
+    --background-color: #111827;
+    --surface-color: #1f2937;
+    --input-background: #1f2937;
+    --input-border: #9ca3af;
+    --button-text: #111827;
+    --error-color: #fca5a5;
+    --success-color: #86efac;
+    --warning-color: #fcd34d;
+}
+
+/* Make sure the hidden attribute always wins over display rules below. */
+[hidden] {
+    display: none !important;
 }
 
 body {
@@ -46,6 +77,16 @@ a {
 
 button {
     padding: 0.5em 1em;
+    font: inherit;
+    color: var(--button-text);
+    background-color: var(--accent-color);
+    border: 2px solid var(--accent-color);
+    border-radius: 0.25rem;
+    cursor: pointer;
+}
+
+button:hover {
+    text-decoration: underline;
 }
 
 a:hover {
@@ -125,5 +166,165 @@ textarea {
 @media (max-width: 40rem) {
     nav > ul {
         flex-direction: column;
+    }
+}
+/* ---------- Header theme control ---------- */
+
+.theme-toggle {
+    margin-top: 1rem;
+    color: var(--accent-color);
+    background-color: transparent;
+}
+
+/* ---------- Contact form (Parts 1 and 2) ---------- */
+
+.contact-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-width: 36rem;
+}
+
+.contact-form > p,
+.contact-form > button {
+    margin: 0;
+}
+
+.contact-form > button {
+    align-self: flex-start;
+}
+
+/* Each label sits above its hint and control. */
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.field label {
+    font-weight: bold;
+}
+
+.hint {
+    margin: 0;
+    color: var(--muted-text-color);
+    font-size: 0.95rem;
+}
+
+.field input,
+.field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    font: inherit;
+    color: var(--text-color);
+    background-color: var(--input-background);
+    /* The border width and right padding never change, so validation
+       styling cannot shift the layout. The right padding leaves room
+       for the status icon. */
+    border: 2px solid var(--input-border);
+    border-radius: 0.25rem;
+    padding: 0.5rem 2.5rem 0.5rem 0.5rem;
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+    background-size: 1.25rem 1.25rem;
+}
+
+.field textarea {
+    resize: vertical;
+    background-position: right 0.6rem top 0.6rem;
+}
+
+/* Required fields: the label also says "(required)" in text. */
+.field:has(:required) .required-marker {
+    font-weight: normal;
+}
+
+/* Validation states. :user-invalid and :user-valid only match after the
+   person has interacted with a field or tried to submit, so empty fields
+   are not shown as errors when the page first loads. Each state also gets
+   an icon with a different shape, so color is not the only signal. */
+.field input:user-invalid,
+.field textarea:user-invalid {
+    border-color: var(--error-color);
+    border-style: dashed;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='9' fill='%23dc2626'/%3E%3Cpath d='M10 5v6' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='14.5' r='1.2' fill='white'/%3E%3C/svg%3E");
+}
+
+.field input:user-valid,
+.field textarea:user-valid {
+    border-color: var(--success-color);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='9' fill='%2316a34a'/%3E%3Cpath d='M6 10.5l2.5 2.5L14 7.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Keyboard focus stays visible in every validation state. */
+.field input:focus-visible,
+.field textarea:focus-visible {
+    outline: 3px solid var(--accent-color);
+    outline-offset: 3px;
+}
+
+/* ---------- JavaScript message areas (Part 3) ---------- */
+
+.message-area {
+    border: 2px solid var(--input-border);
+    border-left-width: 6px;   /* constant, so state changes never shift text */
+    border-radius: 0.25rem;
+    background-color: var(--surface-color);
+    padding: 0.5rem 1rem;
+}
+
+.message-area h2 {
+    font-size: 1.1rem;
+    margin: 0 0 0.25rem;
+}
+
+.message-area p,
+.message-area ul {
+    margin: 0.25rem 0;
+}
+
+.error-area:has(#error-list li) {
+    border-color: var(--error-color);
+}
+
+.error-area li {
+    color: var(--error-color);
+}
+
+.info-area.is-warning {
+    border-color: var(--warning-color);
+}
+
+.info-area.is-warning #char-warning {
+    color: var(--warning-color);
+    font-weight: bold;
+}
+
+.info-area.is-limit {
+    border-color: var(--error-color);
+}
+
+.info-area.is-limit #char-warning {
+    color: var(--error-color);
+    font-weight: bold;
+}
+
+/* ---------- View transitions (Part 4.2) ---------- */
+
+/* Cross-document transition: links between pages on this site cross-fade.
+   Only turned on for people who have not asked for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+}
+
+/* If motion is reduced, remove any view transition animation. The page
+   change or theme change still happens instantly. */
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
     }
 }
