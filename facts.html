@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A useless fact finder built as a Web Component by Ethan Fang.">
+  <title>Fact Finder | Ethan Fang</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="theme.js"></script>
+  <script src="fact-panel.js" defer></script>
+  <script src="fact-panel-page.js" defer></script>
+</head>
+<body>
+  <header>
+    <p><a href="index.html">Ethan Fang</a></p>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="work.html">Work</a></li>
+        <li><a href="mentorship.html">Mentorship</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="resume.html">Resume</a></li>
+        <li><a href="contact.html">Contact</a></li>
+        <li><a href="facts.html" aria-current="page">Fact Finder</a></li>
+        <li><a href="form-no-js.html">Form (no JS)</a></li>
+        <li><a href="form-with-js.html">Form (with JS)</a></li>
+      </ul>
+    </nav>
+    <button type="button" id="theme-toggle" class="theme-toggle" hidden>Switch to dark theme</button>
+  </header>
+
+  <main>
+    <h1>Fact Finder</h1>
+    <p>I collect trivia the way some people collect stickers. This panel is a Web Component (<code>&lt;fact-panel&gt;</code>) that pulls facts from the <a href="https://uselessfacts.jsph.pl/">Useless Facts API</a> without reloading the page.</p>
+
+    <p class="fact-panel-page-controls">
+      <button type="button" id="fact-mode-toggle" class="secondary-button" hidden>Switch to compact view</button>
+    </p>
+
+    <fact-panel heading="Useless Fact Finder"></fact-panel>
+    <noscript>
+      <p class="noscript-note">Enable JavaScript to load live data for this widget. The rest of the site works without it.</p>
+    </noscript>
+
+    <section aria-labelledby="how-heading">
+      <h2 id="how-heading">How it works</h2>
+      <ul>
+        <li><strong>Get a fact</strong> requests a random fact or today's fact and adds it to the list.</li>
+        <li><strong>Previous fact</strong> and <strong>Next fact</strong> move through the facts already loaded, starting with two built-in samples.</li>
+        <li>The <strong>compact view</strong> button above the panel hides the source and intro. Your choice is remembered on this device.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>
+      <a href="mailto:ethan.z.fang@gmail.com">Email</a> ·
+      <a href="https://github.com/efang5">GitHub</a> ·
+      <a href="https://www.linkedin.com/in/ethan-fang-12b833273">LinkedIn</a>
+    </p>
+    <p><small>&copy; 2026 Ethan Fang</small></p>
+  </footer>
+</body>
+</html>

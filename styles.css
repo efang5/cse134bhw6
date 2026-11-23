@@ -328,3 +328,35 @@ textarea {
         animation: none !important;
     }
 }
+
+/* ---------- Fact panel Web Component (Homework 5, Part 3) ---------- */
+
+/* Pass the site's theme colors into the component. Custom properties
+   inherit into the component's shadow tree, and fact-panel.js gives each
+   one a fallback. Because these point at the theme variables, the panel
+   follows the light and dark themes automatically. */
+fact-panel {
+    --fact-panel-background: var(--surface-color);
+    --fact-panel-text: var(--text-color);
+    --fact-panel-muted-text: var(--muted-text-color);
+    --fact-panel-accent: var(--accent-color);
+    --fact-panel-focus: var(--accent-color);
+    --fact-panel-button-text: var(--button-text);
+    --fact-panel-input-background: var(--input-background);
+    --fact-panel-error: var(--error-color);
+    --fact-panel-success: var(--success-color);
+    --fact-panel-radius: 0.5rem;
+}
+
+/* Page control that toggles the panel's compact attribute. */
+.secondary-button {
+    color: var(--accent-color);
+    background-color: transparent;
+}
+
+.noscript-note {
+    border: 2px dashed var(--input-border);
+    border-radius: 0.25rem;
+    padding: 0.5rem 1rem;
+    background-color: var(--surface-color);
+}
