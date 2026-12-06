@@ -216,15 +216,56 @@ Then confirm the untouched `_template.md` does not appear in `dist/projects/`. C
 
 ### 5. Evaluate an AI code review
 
-> **TODO:**
-> 1. Give an AI assistant a short excerpt with the prompt from the assignment. A good choice is `parseCommits()` in `public/repo-activity.js` (lines 307–333) or the template [`src/pages/projects/[slug].astro`](src/pages/projects/%5Bslug%5D.astro).
-> 2. Screenshot the full response, save it as `docs/ai-review.png`, and commit it.
-> 3. Then answer: what did it recommend, and which code supports or contradicts its reasoning? Would you adopt, revise or reject it, and what would you test first?
+I gave an AI assistant the prompt from the assignment and the `parseCommits()` method from [`public/repo-activity.js`](public/repo-activity.js#L306-L333) (lines 306–333). Its full response is below.
 
-![AI code review of my portfolio code](docs/ai-review.png)
+![AI review, part 1: what makes the code maintainable](docs/ai-review-1.png)
+![AI review, part 2: the suggested parseCommit refactor](docs/ai-review-2.png)
+![AI review, part 3: benefit, tradeoff and proposed tests](docs/ai-review-3.png)
+![AI review, part 4: remaining tests, the \r edge case and context it asked for](docs/ai-review-4.png)
 
-**What the AI recommended:** _TODO_
+**What the AI recommended.** It said the method is easy to maintain because it validates GitHub's data in one place and returns a fixed `{ sha, message, date, url }` shape. It suggested moving the checks for one commit into a separate `parseCommit(item, index)` method, so errors say which commit failed (for example, "Commit 4 is missing its date"). It also suggested Node tests written before and after the change.
 
-**Adopt, revise or reject, and why:** _TODO_
+**Where my code supports its reasoning.**
+- **The fixed shape is real.** `parseCommits()` returns only those four fields, and `showCommits()` ([line 274](public/repo-activity.js#L274)) uses nothing else. A change to GitHub's format would only touch this method.
+- **Optional chaining.** `item?.commit?.message` does turn a missing nested object into my own error instead of a `TypeError`.
+- **The tradeoff it raised is accurate.** `.map()` throws on the first bad item ([line 311](public/repo-activity.js#L311)), so one malformed commit hides all of them.
+- **The `\r` edge case is real.** I ran it: `"Fix nav\r\nBody".trim().split("\n")[0]` returns `"Fix nav\r"`. It matters very little in practice, since Git stores `\n` line endings and a trailing `\r` in `textContent` is invisible.
 
-**What I would test before changing it:** _TODO_
+**Where my code contradicts it.**
+- **"Debugging starts in the right place" only applies to the console.** The `catch` block ([line 260](public/repo-activity.js#L260)) passes errors to `describeError()` ([line 348](public/repo-activity.js#L348)), which only checks timeouts and HTTP status codes. Every validation error, including the one that would name "Commit 4", becomes the visitor message "GitHub could not be reached, or sent an unexpected reply" ([line 361](public/repo-activity.js#L361)). The specific text only appears in the console through `console.error` ([line 261](public/repo-activity.js#L261)). So the benefit is real, but it's for me as the developer, not for visitors.
+- **It describes "a 30-item response".** My code requests `per_page=10` ([line 243](public/repo-activity.js#L243)) and caps the list at `MAX_COMMITS = 10` ([line 20](public/repo-activity.js#L20)).
+- **One of its examples is already done.** It names "show the short SHA" as a likely next change, but `showCommits()` already shows it ([line 297](public/repo-activity.js#L297)).
+- **Its tests can't run as written.** `RepoActivity` and `MAX_COMMITS` are defined inside an IIFE in a classic script (lines 17–384), so Node can't `import` them, and the project has no test setup. Using them would mean turning the file into an ES module or exporting a test hook. That's a bigger change than the refactor itself.
+
+**My decision: revise.**
+- **I'd take** the commit position in error messages, without the new method. `.map()` already passes an index, so the change is `.map((item, index) => …)` and adding ``` `Commit ${index + 1}` ``` to each `throw`. That gets the debugging benefit with no extra indirection.
+- **I'd skip** the separate `parseCommit` method for now. The function is about 25 lines and used in one place, and the AI itself says the split "mostly pays off once the function grows or gets tests". I'd revisit it if the widget starts showing more fields.
+- **I'd add a comment** above the `.map()` saying that rejecting the whole list on one bad commit is intentional. A partial list could quietly hide a problem with GitHub's response, and the error state already offers a retry. This was the AI's own suggestion, and I agree with it.
+- **I'd leave the `\r` split alone,** since it can't happen with how Git stores messages and isn't visible if it did.
+
+**How I'd test it before and after.** Instead of Node, I'd call the real method in the browser, where it already runs. On [the deployed project page](https://thriving-malasada-11cc58.netlify.app/projects/portfolio-site/), the DevTools console can reach it through the registered element:
+
+```js
+const parse = customElements.get("repo-activity").parseCommits;
+const good = { sha: "a1b2c3d", html_url: "https://github.com/efang5/cse134bhw6/commit/a1b2c3d",
+               commit: { message: "Fix nav\n\nBody", committer: { date: "2026-11-01T10:00:00Z" } } };
+parse([good]);                                   // → [{ sha, message: "Fix nav", date, url }]
+parse([{ ...good, commit: { message: "x", author: { date: "2026-11-02T00:00:00Z" } } }])[0].date; // author-date fallback
+for (const bad of [{}, [{ ...good, sha: "nope" }], [{ ...good, html_url: "https://evil.example/" }], [good, { ...good, commit: {} }]]) {
+  try { parse(bad); console.log("NOT rejected", bad); } catch (e) { console.log(e.message); }
+}
+```
+
+1. **Before the change:** run it and record the output. I've done this on the deployed page with the current code. The output was:
+
+   ```
+   [{"sha":"a1b2c3d","message":"Fix nav","date":"2026-11-01T10:00:00Z","url":"https://github.com/efang5/cse134bhw6/commit/a1b2c3d"}]
+   2026-11-02T00:00:00Z
+   Expected a list of commits.
+   A commit is missing its id.
+   A commit link is not a GitHub URL.
+   A commit is missing its message.
+   ```
+2. **After the change:** run it again. Valid input should return exactly the same objects, and every bad input should still be rejected. Only the error wording should differ: the last case should change from "A commit is missing its message." to "Commit 2 is missing its message."
+3. **On the page:** load it normally and confirm the commits still appear, then repeat the 404 and offline checks from Questions 2 and 3. That confirms the caller still shows the same visitor messages and **Try again** button.
+
