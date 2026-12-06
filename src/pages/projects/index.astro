@@ -1,0 +1,45 @@
+---
+// Projects index: one card per Markdown file in src/content/projects/,
+// grouped by each file's `kind`. Adding a file adds a card here and a detail
+// page on the next build. Groups with no projects are left out.
+import { getCollection } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import DateRange from "../../components/DateRange.astro";
+import { KINDS } from "../../utils/kinds.js";
+
+const projects = (await getCollection("projects")).sort((a, b) =>
+  a.data.start.localeCompare(b.data.start)
+);
+
+const groups = KINDS
+  .map((group) => ({ ...group, items: projects.filter((p) => p.data.kind === group.kind) }))
+  .filter((group) => group.items.length > 0);
+---
+<BaseLayout
+  title="Projects | Ethan Fang"
+  description="Projects by Ethan Fang: internship work at Packet Micro, including a website rebuild and Cable Matcher, plus course projects from UC San Diego."
+>
+  <h1>Projects</h1>
+  <p>Each project below gets its own page explaining the problem, what I personally did, and how it turned out.</p>
+
+  {groups.map((group) => (
+    <section aria-labelledby={`${group.kind}-heading`}>
+      <h2 id={`${group.kind}-heading`}>{group.heading}</h2>
+      {group.kind === "internship" && (
+        <p>I've interned at <strong>Packet Micro</strong> in Santa Clara twice: in the summers of 2025 and 2026. Packet Micro designs and builds test probes for the semiconductor industry.</p>
+      )}
+
+      {group.items.map((project) => (
+        <article>
+          <h3>{project.data.title}</h3>
+          <p>{project.data.organization} · <DateRange start={project.data.start} end={project.data.end} /></p>
+          <p>{project.data.summary}</p>
+          <ul>
+            {project.data.tags.map((tag) => <li>{tag}</li>)}
+          </ul>
+          <p><a href={`/projects/${project.id}/`}>Read about the {project.data.title} project</a></p>
+        </article>
+      ))}
+    </section>
+  ))}
+</BaseLayout>

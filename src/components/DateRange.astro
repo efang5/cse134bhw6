@@ -1,0 +1,12 @@
+---
+// <time> range for a project, e.g. "June to September 2025".
+import { monthName, monthYear, sameYear } from "../utils/dates.js";
+
+interface Props {
+  start: string;
+  end: string;
+}
+
+const { start, end } = Astro.props;
+---
+<time datetime={start}>{sameYear(start, end) ? monthName(start) : monthYear(start)}</time> to <time datetime={end}>{monthYear(end)}</time>

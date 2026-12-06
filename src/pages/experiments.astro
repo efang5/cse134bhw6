@@ -1,0 +1,37 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+<BaseLayout
+  title="Experiments | Ethan Fang"
+  description="Experiments by Ethan Fang: a Web Component built to practice working with a live API."
+>
+  <Fragment slot="head">
+    <script is:inline src="/fact-panel.js" defer></script>
+    <script is:inline src="/fact-panel-page.js" defer></script>
+  </Fragment>
+
+  <h1>Experiments</h1>
+  <p>Small things I built to try out a technique. They aren't part of my project work; they're here to show what I was practicing.</p>
+
+  <h2>Useless Fact Finder</h2>
+  <p><strong>What it demonstrates:</strong> my first Web Component (CSE 134B, Homework 5). It builds its interface with DOM methods inside a shadow root, requests data with <code>fetch()</code>, checks the response before using it, shows loading and error states with a retry, and responds to an observed attribute set by a button outside it. The same techniques power the <a href="/projects/portfolio-site/">recent-changes list on my portfolio project page</a>.</p>
+  <p>I collect trivia the way some people collect stickers. This panel is a Web Component (<code>&lt;fact-panel&gt;</code>) that pulls facts from the <a href="https://uselessfacts.jsph.pl/">Useless Facts API</a> without reloading the page.</p>
+
+  <p class="fact-panel-page-controls">
+    <button type="button" id="fact-mode-toggle" class="secondary-button" hidden>Switch to compact view</button>
+  </p>
+
+  <fact-panel heading="Try it: get a fact"></fact-panel>
+  <noscript>
+    <p class="noscript-note">Enable JavaScript to load live data for this widget. The rest of the site works without it.</p>
+  </noscript>
+
+  <section aria-labelledby="how-heading">
+    <h3 id="how-heading">How it works</h3>
+    <ul>
+      <li><strong>Get a fact</strong> requests a random fact or today's fact and adds it to the list.</li>
+      <li><strong>Previous fact</strong> and <strong>Next fact</strong> move through the facts already loaded, starting with two built-in samples.</li>
+      <li>The <strong>compact view</strong> button above the panel hides the source and intro. Your choice is remembered on this device.</li>
+    </ul>
+  </section>
+</BaseLayout>

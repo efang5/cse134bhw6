@@ -1,0 +1,65 @@
+---
+// Shared template for every project detail page. Astro calls getStaticPaths()
+// at build time and writes one page per Markdown file, at /projects/<file-name>/.
+import { getCollection, render } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import DateRange from "../../components/DateRange.astro";
+import { kindLabel } from "../../utils/kinds.js";
+
+export async function getStaticPaths() {
+  const projects = await getCollection("projects");
+  return projects.map((project) => ({
+    params: { slug: project.id },
+    props: { project }
+  }));
+}
+
+const { project } = Astro.props;
+const { title, kind, summary, organization, start, end, dateNote, repo } = project.data;
+const { Content } = await render(project);
+---
+<BaseLayout title={`${title} | Ethan Fang`} description={`${kindLabel(kind)}: ${summary}`}>
+  {repo && (
+    <Fragment slot="head">
+      <script is:inline src="/repo-activity.js" defer></script>
+      <script is:inline src="/repo-activity-page.js" defer></script>
+    </Fragment>
+  )}
+
+  <p><a href="/projects/">&larr; Back to Projects</a></p>
+
+  <article>
+    <header>
+      <p>{kindLabel(kind)}</p>
+      <h1>{title}</h1>
+      <p>{organization} · <DateRange start={start} end={end} />{dateNote && `, ${dateNote}`}</p>
+    </header>
+
+    <Content />
+
+    {repo && (
+      <section aria-labelledby="changes-heading">
+        <h2 id="changes-heading">Recent changes to the code</h2>
+        <p>The latest commits to this project's public repository, loaded live from GitHub. Each one links to the exact change, so you can see when the project last changed and what the work looked like.</p>
+
+        <!-- The menu needs JavaScript, so repo-activity-page.js shows it. -->
+        <p id="repo-activity-controls" class="repo-activity-controls" hidden>
+          <label for="repo-activity-count">Changes to show</label>
+          <select id="repo-activity-count">
+            <option value="3">3</option>
+            <option value="5" selected>5</option>
+            <option value="10">10</option>
+          </select>
+        </p>
+
+        <!-- The link inside is the fallback: it shows without JavaScript and is
+             replaced by the live list once repo-activity.js runs. -->
+        <repo-activity repo={repo} count="5">
+          <p class="noscript-note"><a href={`https://github.com/${repo}/commits`}>See the recent changes on GitHub</a></p>
+        </repo-activity>
+      </section>
+    )}
+  </article>
+
+  <p><a href="/projects/">&larr; Back to all projects</a></p>
+</BaseLayout>

@@ -1,43 +1,52 @@
-| Field | Value |
+# Ethan Fang — Portfolio (CSE 134B Homework 6)
+
+My portfolio, built with [Astro](https://astro.build/) as a static site. One build produces every page.
+
+| | |
 | --- | --- |
-| Repository URL | https://github.com/efang5/cse134bhw5 |
-| Deployed URL | https://extraordinary-dieffenbachia-397132.netlify.app/ |
-| Component page | https://extraordinary-dieffenbachia-397132.netlify.app/facts.html |
+| Repository | https://github.com/efang5/cse134bhw6 |
+| Deployed site | _TODO: add after deploying_ |
 
-## Homework 5
+## Build and preview
 
-The Web Component lives on **`facts.html`** (linked as "Fact Finder" in the main navigation and from the home page).
+Tested with **Node.js 22.23.5** (Astro 7 needs 22.23.4 or newer) and npm 10.9.
 
-- `fact-panel.js` - defines `<fact-panel>`: builds its interface with DOM methods, moves through facts, requests facts from the Useless Facts API, and watches the `compact` attribute (Parts 1 and 2)
-- `fact-panel-page.js` - the "Switch to compact view" button outside the component, which toggles `compact` and saves the choice in `localStorage` under `hw5-fact-panel-mode` (Parts 1 and 3)
-- `styles.css` - the `fact-panel { --fact-panel-* }` block passes the site's theme colors into the component (Part 3)
-- `theme.js` - light/dark theme switch from Homework 4
+```sh
+npm ci            # install the exact versions in package-lock.json
+npm run build     # generate the site into dist/
+npm run preview   # serve dist/ at http://localhost:4321/
+```
 
-### Static site generator exercise (Part 4)
+The generated output folder is **`dist/`**. To host the site somewhere else, upload the contents of `dist/`, or set the host's build command to `npm run build` and its publish folder to `dist`. `npm run dev` rebuilds as you edit.
 
-The Astro exercise is in **`ssg-exercise/`**. It builds two pages from this portfolio, **Home** (`/`) and **About** (`/about/`), which share one footer component (`src/components/Footer.astro`). Install, build and preview commands are in [`ssg-exercise/README.md`](ssg-exercise/README.md).
+## How the site is organized
 
-`practice/` holds the `sample.json` fetch practice from Part 2 (not part of the graded component).
+| Path | What it is |
+| --- | --- |
+| `src/layouts/BaseLayout.astro` | Shared page shell: `<head>`, header, `<main>`, footer |
+| `src/components/SiteHeader.astro` | Shared header and main navigation |
+| `src/components/Footer.astro` | Shared footer |
+| `src/pages/*.astro` | Each page's own main content (Home, Mentorship, About, Resume, Contact, Experiments, contact forms) |
+| `src/content/projects/*.md` | The Projects collection: one Markdown file per project |
+| `src/content.config.mjs` | Required front-matter fields for project entries (build fails if one is missing or malformed) |
+| `src/utils/kinds.js` | Project groups shown on the index (internship, course, personal) |
+| `src/pages/projects/index.astro` | Generated Projects index, grouped by `kind` |
+| `src/pages/projects/[slug].astro` | Shared template for every project detail page |
+| `public/repo-activity.js` | `<repo-activity>` Web Component: live recent commits from the GitHub API (Part 3) |
+| `public/repo-activity-page.js` | "Changes to show" menu that sets the component's `count` attribute and saves it in `localStorage` |
+| `src/pages/experiments.astro` | Experiments page: the HW5 `<fact-panel>` demo |
+| `public/` | Files copied as-is: styles, scripts, images, resume PDF |
 
-## Design note
+## Rebuild checks
 
-**What the visitor wants.** A quick, low-stakes bit of fun: read a surprising fact, get another one, and flip back to one they liked.
+**Part 1 — shared layout.** Edit `src/components/Footer.astro` (or a link in `SiteHeader.astro`), run `npm run build`, and the change appears on every page, for example `/`, `/projects/`, `/mentorship/` and `/about/`.
 
-**One action, traced: pressing "Get a fact".**
+**Part 2 — collection.** The source is `src/content/projects/`. I started with the two internship entries, then added `portfolio-site.md` and rebuilt without touching any template: it appeared on `/projects/` under a new "Course projects" heading and got its own page at `/projects/portfolio-site/`.
 
-1. The visitor picks "Random fact" or "Today's fact" in the select menu and activates **Get a fact** (click, Enter or Space).
-2. The button's click listener calls `loadFact()`. If a request is already running, it returns; otherwise it marks the button `aria-disabled="true"`, disables the select, and writes "Loading a random fact…" into the `role="status"` paragraph so screen readers announce it.
-3. `fetch()` sends a GET request to `https://uselessfacts.jsph.pl/api/v2/facts/random` (or `/today`) with an 8-second timeout.
-4. The response is checked: `response.ok` must be true, the body must parse as JSON, and `text` and `id` must be non-empty strings. `source_url` is only used if it parses as an `http:` or `https:` URL.
-5. On success the fact is added to the component's list, `showFact()` updates the fact paragraph, the source line and "Fact N of M" using `textContent` (so remote text is never parsed as HTML), and the status says "Loaded a random fact. Showing fact N of M." Today's fact is the same all day, so if its `id` was already loaded the panel jumps to it instead of adding a copy.
-6. Either way, a `finally` block re-enables the controls.
+To add another: copy an existing file in `src/content/projects/`, fill in the front matter (`title`, `kind`, `summary`, `organization`, `start`, `end`, `tags`; `dateNote` is optional), write the body in Markdown, and run `npm run build`. The index and detail pages use only ordinary links, so they work with JavaScript disabled.
 
-**What the visitor sees.**
+_TODO: link the deployed pages for both checks._
 
-- *While waiting:* the status reads "Loading…" with an accent bar, and the button is dimmed but keeps keyboard focus.
-- *On success:* the new fact replaces the old one, the position counter updates, and the status confirms what loaded.
-- *On failure* (offline, HTTP error, bad JSON or missing fields): the current fact stays on screen, the status turns red and starts with "Error:", and the button changes to **Try again**. A successful retry clears the error and puts the label back to "Get a fact". The rest of the page is unaffected.
+## Portfolio Walkthrough
 
-**The page control.** The **Switch to compact view** button outside the component calls `toggleAttribute("compact")` on `<fact-panel>`. Because `compact` is in `observedAttributes`, the component responds: the intro and source lines hide and the panel tightens. The choice is saved in `localStorage`; on load it is read back, checked against `"compact"` / `"expanded"`, and applied through the same function the button uses. If storage can't be read the panel starts expanded; if it can't be written the toggle still works for the current page.
-
-**Without JavaScript.** A `<noscript>` message sits where the widget would be; navigation and every other page still work.
+_TODO: Part 4 answers._
