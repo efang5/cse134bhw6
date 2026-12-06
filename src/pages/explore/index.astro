@@ -1,0 +1,72 @@
+---
+// Project Explorer (extra credit): a small single-page app. The markup for
+// both views is built here; public/explore.js switches between them.
+import { getCollection } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const projects = await getCollection("projects");
+// Every skill used by at least one project, alphabetically.
+const skills = [...new Set(projects.flatMap((project) => project.data.tags))]
+  .sort((a, b) => a.localeCompare(b));
+const idFor = (skill: string) => "skill-" + skill.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+---
+<BaseLayout
+  title="Project Explorer | Ethan Fang"
+  description="Find Ethan Fang's projects by the skills they use."
+>
+  <Fragment slot="head">
+    <script is:inline src="/explore.js" defer></script>
+  </Fragment>
+
+  <h1>Project Explorer</h1>
+  <p>Looking for experience with a particular skill? Choose one or more, and I'll show you which of my projects use them. Each result links to the full write-up, and you can share the link to any set of results.</p>
+
+  <noscript>
+    <p class="noscript-note">The explorer needs JavaScript. You can still browse <a href="/projects/">all of my projects</a>; each one lists the skills it uses.</p>
+  </noscript>
+
+  <!-- Shown by explore.js, so visitors without JavaScript never see a form that does nothing. -->
+  <div id="explorer" hidden>
+    <section id="search-view" aria-labelledby="search-heading">
+      <h2 id="search-heading" tabindex="-1">Find projects by skill</h2>
+
+      <form id="explore-form" class="explore-form">
+        <fieldset>
+          <legend>Skills</legend>
+          <div class="skill-options">
+            {skills.map((skill) => (
+              <label for={idFor(skill)}>
+                <input type="checkbox" id={idFor(skill)} name="skill" value={skill}>
+                {skill}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Show projects that use</legend>
+          <label for="match-any"><input type="radio" id="match-any" name="match" value="any" checked> any of these skills</label>
+          <label for="match-all"><input type="radio" id="match-all" name="match" value="all"> all of these skills</label>
+        </fieldset>
+
+        <button type="submit">Show matching projects</button>
+      </form>
+    </section>
+
+    <section id="results-view" aria-labelledby="results-heading" hidden>
+      <h2 id="results-heading" tabindex="-1">Matching projects</h2>
+      <p id="results-summary"></p>
+      <p id="no-match" class="no-match" hidden></p>
+      <div id="results-list"></div>
+      <p class="results-actions">
+        <a href="/explore/" id="change-search">&larr; Change search</a>
+        <a href="/projects/">See all projects</a>
+      </p>
+    </section>
+
+    <div class="explore-status" id="explore-status">
+      <p id="status-text" role="status"></p>
+      <button type="button" id="retry" hidden>Try again</button>
+    </div>
+  </div>
+</BaseLayout>

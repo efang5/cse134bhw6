@@ -37,6 +37,7 @@ The generated output folder is **`dist/`**. To host the site somewhere else, upl
 | `public/repo-activity.js` | `<repo-activity>` Web Component: live recent commits from the GitHub API (Part 3) |
 | `public/repo-activity-page.js` | "Changes to show" menu that sets the component's `count` attribute and saves it in `localStorage` |
 | `src/pages/experiments.astro` | Experiments page: the HW5 `<fact-panel>` demo |
+| `src/pages/explore/` and `public/explore.js` | Extra credit: the Project Explorer single-page app |
 | `public/` | Files copied as-is: styles, scripts, images, resume PDF |
 
 ## Rebuild checks
@@ -269,3 +270,40 @@ for (const bad of [{}, [{ ...good, sha: "nope" }], [{ ...good, html_url: "https:
 2. **After the change:** run it again. Valid input should return exactly the same objects, and every bad input should still be rejected. Only the error wording should differ: the last case should change from "A commit is missing its message." to "Commit 2 is missing its message."
 3. **On the page:** load it normally and confirm the commits still appear, then repeat the 404 and offline checks from Questions 2 and 3. That confirms the caller still shows the same visitor messages and **Try again** button.
 
+
+## Extra credit: Project Explorer (single-page app)
+
+**Deployed:** [https://thriving-malasada-11cc58.netlify.app/explore/](https://thriving-malasada-11cc58.netlify.app/explore/). It's linked from the [Projects page](https://thriving-malasada-11cc58.netlify.app/projects/).
+
+**Visitor task.** A recruiter asks "Have you used React?" or "React *and* Python?". They tick skills, choose **any** or **all**, and get the matching projects, each linking to its write-up. The skill list and project data come from the same Markdown collection as the Projects pages: `src/pages/explore/index.astro` builds the checkboxes, and `src/pages/explore/projects.json.js` builds `/explore/projects.json`.
+
+**Views and URLs.**
+- **Two views** on one page: the **search** form and the **results**. JavaScript switches between them without reloading.
+- **A shareable results URL**, for example [`/explore/?skill=React&skill=Python&match=all`](https://thriving-malasada-11cc58.netlify.app/explore/?skill=React&skill=Python&match=all). Pasting or refreshing it rebuilds the same results.
+- **Back and Forward** move between the search and the results. Returning to the search view keeps the checked skills.
+- **No match** shows a clear message. For example, Astro *and* React gives "None of my projects use all of Astro and React…".
+- **Core pages** stay available through ordinary links: the nav, each result's title, and "See all projects".
+- **Without JavaScript** the page explains that the explorer needs it and links to `/projects/`.
+
+**Implementation notes** (all in [`public/explore.js`](public/explore.js)):
+
+| What | Where |
+| --- | --- |
+| Submit handler | `onSubmit(event)`, [line 60](public/explore.js#L60). It is registered with `el.form.addEventListener("submit", onSubmit)` and calls `event.preventDefault()` at [line 63](public/explore.js#L63). It reads the values with `FormData` (`getAll("skill")`, `get("match")`) and checks the app's own rule that at least one skill is chosen. |
+| Loading message | `search()`, [line 82](public/explore.js#L82). It shows "Searching my projects…" and marks the button `aria-disabled` while the request runs. |
+| `fetch()` call | `validateInputs()`, [lines 116–126](public/explore.js#L116-L126). It uses method `"POST"`, header `Content-Type: application/json`, and body `JSON.stringify({ inputs: inputs })`, for example `{"inputs":{"skills":["React","Python"],"match":"all"}}`. It is sent to `https://api.oq-134b.site/validate-inputs` with an 8-second timeout. |
+| Status check | `if (!response.ok)` at [line 137](public/explore.js#L137). A 400 shows the endpoint's own `error` text. A network failure or timeout shows a connection message. Both show **Try again**, which resends the same inputs ([line 44](public/explore.js#L44)). |
+| Using the returned values | [Line 143](public/explore.js#L143) onward reads `data.inputs.skills` and `data.inputs.match` from the response and checks their shape. Only those returned values build the results. |
+| Updating the result | `history.pushState()` at [line 98](public/explore.js#L98) records the results URL. `showResults()` at [line 245](public/explore.js#L245) filters the projects, sets the heading and summary, builds each card with `textContent` ([line 265](public/explore.js#L265)), switches views and moves focus to the results heading. |
+| Back, Forward and shared URLs | The `popstate` listener ([line 50](public/explore.js#L50)) and `showViewForUrl()` ([line 174](public/explore.js#L174)) read the URL with `inputsFromUrl()`. Back and Forward reuse the validated inputs saved in `history.state`. A pasted or refreshed URL sends the same POST again to rebuild the results. |
+
+**What would happen without `preventDefault()`?** The browser would carry out the form's default submission. This form has no `action` or `method`, so it would do a GET to the current page with the inputs in the query string, for example `/explore/?skill=React&match=any`, which is a full page load. The page would unload while `fetch()` was still pending, so the POST would usually be cancelled. There would be no loading message, no use of the endpoint's reply, and an extra history entry from a reload instead of `pushState`. The new page would load and `showViewForUrl()` would then send the request again, so the search would appear to work, but only by reloading the page, which is exactly what the assignment rules out.
+
+**How I checked it** (headless Chromium against the built site, with the endpoint responding the way the real one does; I also called the real endpoint from the deployed site):
+- The POST sends `{"inputs":{"skills":["React"],"match":"any"}}` with `Content-Type: application/json`, and the page doesn't reload.
+- Back returns to the search form with React still checked. Forward shows the results again without a new request.
+- A results URL opened in a new tab, and then refreshed, shows the same results with the boxes checked.
+- Submitting with no skill shows "Choose at least one skill…" and sends no request.
+- Going offline shows an error and **Try again**, and the retry works without reloading.
+- A 400 shows the endpoint's message.
+- A result's title link opens the project page, and Back returns to the results.
