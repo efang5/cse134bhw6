@@ -14,7 +14,7 @@ const projects = defineCollection({
     title: z.string().min(1),
     // Which group the project is listed under on /projects/.
     kind: z.enum(["internship", "course", "personal"]),
-    // One or two sentences for the Work index.
+    // One or two sentences for the Projects index.
     summary: z.string().min(1),
     organization: z.string().min(1),
     start: month,
